@@ -31,6 +31,7 @@ final class Plugin
         (new ImageProcessor())->register();
         (new BulkProcessor())->register();
         (new RestApi())->register();
+        (new PostMetaBox())->register();
     }
 
     private function activate(): void

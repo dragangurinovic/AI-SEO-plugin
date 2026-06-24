@@ -1,0 +1,85 @@
+#aisp-metabox .aisp-mb-status {
+    margin-bottom: 12px;
+}
+
+#aisp-metabox .aisp-mb-field {
+    display: flex;
+    align-items: center;
+    padding: 3px 0;
+    font-size: 12px;
+}
+
+#aisp-metabox .aisp-mb-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+#aisp-metabox .aisp-mb-ok {
+    background: #00a32a;
+}
+
+#aisp-metabox .aisp-mb-missing {
+    background: #d63638;
+}
+
+#aisp-metabox .aisp-mb-actions {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+#aisp-metabox .aisp-mb-actions .button {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    padding: 2px 8px;
+}
+
+#aisp-metabox .aisp-mb-progress {
+    padding: 8px 0;
+    color: #2271b1;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+}
+
+#aisp-metabox .aisp-mb-results {
+    margin-top: 8px;
+    font-size: 11px;
+}
+
+#aisp-metabox .aisp-mb-result-item {
+    padding: 4px 6px;
+    margin-bottom: 3px;
+    border-radius: 3px;
+    word-break: break-word;
+}
+
+#aisp-metabox .aisp-mb-result-success {
+    background: #edfaef;
+    color: #1e4620;
+}
+
+#aisp-metabox .aisp-mb-result-skip {
+    background: #f0f0f1;
+    color: #50575e;
+}
+
+#aisp-metabox .aisp-mb-result-error {
+    background: #fcf0f1;
+    color: #8a1116;
+}
+
+/* Row action on posts list */
+.aisp-row-generate {
+    color: #2271b1 !important;
+}
+
+.aisp-row-generating {
+    color: #999 !important;
+    pointer-events: none;
+}

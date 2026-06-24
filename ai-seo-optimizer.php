@@ -30,6 +30,7 @@ require_once AISP_DIR . 'includes/class-image-processor.php';
 require_once AISP_DIR . 'includes/class-social-processor.php';
 require_once AISP_DIR . 'includes/class-bulk-processor.php';
 require_once AISP_DIR . 'includes/class-rest-api.php';
+require_once AISP_DIR . 'includes/class-post-metabox.php';
 require_once AISP_DIR . 'includes/class-plugin.php';
 
 AISP\Plugin::instance();

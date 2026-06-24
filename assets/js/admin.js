@@ -33,11 +33,23 @@
     // Test API connection
     document.querySelector('.aisp-test-api')?.addEventListener('click', async function () {
         const status = document.querySelector('.aisp-api-status');
+        const apiKeyField = document.getElementById('aisp_api_key');
+        const apiKey = apiKeyField ? apiKeyField.value.trim() : '';
+
+        if (!apiKey) {
+            status.textContent = '✗ Please enter an API key first';
+            status.className = 'aisp-api-status error';
+            return;
+        }
+
         status.textContent = 'Testing...';
         status.className = 'aisp-api-status';
 
         try {
-            const result = await api('test-api', { method: 'POST' });
+            const result = await api('test-api', {
+                method: 'POST',
+                data: { api_key: apiKey },
+            });
             status.textContent = '✓ ' + result.message;
             status.className = 'aisp-api-status success';
         } catch (err) {

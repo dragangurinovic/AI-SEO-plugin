@@ -76,6 +76,13 @@ final class RestApi
             'methods'             => 'POST',
             'callback'            => $this->testApi(...),
             'permission_callback' => $this->checkPermission(...),
+            'args'                => [
+                'api_key' => [
+                    'type'              => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                    'default'           => '',
+                ],
+            ],
         ]);
 
         register_rest_route(self::NAMESPACE, '/log/clear', [
@@ -185,11 +192,20 @@ final class RestApi
 
     private function testApi(\WP_REST_Request $request): \WP_REST_Response
     {
-        $client = ApiClient::create();
+        $apiKey = $request->get_param('api_key');
+
+        if ($apiKey !== '') {
+            $options = get_option('aisp_settings', Settings::$defaults);
+            $model = !empty($options['model']) ? $options['model'] : 'claude-haiku-4-5-20251001';
+            $client = new ApiClient(apiKey: $apiKey, model: $model);
+        } else {
+            $client = ApiClient::create();
+        }
+
         if ($client === false) {
             return new \WP_REST_Response([
                 'success' => false,
-                'message' => 'API key not configured',
+                'message' => 'API key not configured. Enter your key and try again.',
             ], 400);
         }
 

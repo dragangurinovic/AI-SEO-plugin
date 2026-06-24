@@ -19,17 +19,42 @@ final class SocialProcessor
         }
 
         $results = [];
-        $content = $this->getPostContent($post);
+        $postProcessor = new PostProcessor();
+        $context = $postProcessor->buildPostContext($post);
         $title = $post->post_title;
 
         if (Settings::isEnabled('enable_og_meta')) {
-            $results['og_title'] = $this->generateOgTitle($postId, $title);
-            $results['og_description'] = $this->generateOgDescription($postId, $title, $content);
+            $results['og_title'] = $this->generateField(
+                postId: $postId,
+                metaKey: self::YOAST_OG_TITLE,
+                fieldName: 'og_title',
+                system: $this->prompt('social media SEO expert', "Write a compelling Open Graph title for social sharing. Keep it under 60 characters, engaging, and click-worthy."),
+                prompt: "Write an Open Graph title for this article.\n\nTitle: {$title}\n\n{$context}",
+            );
+            $results['og_description'] = $this->generateField(
+                postId: $postId,
+                metaKey: self::YOAST_OG_DESC,
+                fieldName: 'og_description',
+                system: $this->prompt('social media expert', "Write an Open Graph description for social sharing in first person. Keep it under 200 characters, engaging."),
+                prompt: "Write an OG description.\n\nTitle: {$title}\n\n{$context}",
+            );
         }
 
         if (Settings::isEnabled('enable_twitter_meta')) {
-            $results['twitter_title'] = $this->generateTwitterTitle($postId, $title);
-            $results['twitter_description'] = $this->generateTwitterDescription($postId, $title, $content);
+            $results['twitter_title'] = $this->generateField(
+                postId: $postId,
+                metaKey: self::YOAST_TWITTER_TITLE,
+                fieldName: 'twitter_title',
+                system: $this->prompt('social media expert', "Write a compelling Twitter/X card title. Keep it under 70 characters."),
+                prompt: "Write a Twitter card title for this article.\n\nTitle: {$title}\n\n{$context}",
+            );
+            $results['twitter_description'] = $this->generateField(
+                postId: $postId,
+                metaKey: self::YOAST_TWITTER_DESC,
+                fieldName: 'twitter_description',
+                system: $this->prompt('social media expert', "Write a Twitter/X card description in first person. Keep it under 200 characters."),
+                prompt: "Write a Twitter card description.\n\nTitle: {$title}\n\n{$context}",
+            );
         }
 
         return $results;
@@ -82,9 +107,9 @@ final class SocialProcessor
         return $needsWork;
     }
 
-    private function generateOgTitle(int $postId, string $title): string
+    private function generateField(int $postId, string $metaKey, string $fieldName, string $system, string $prompt): string
     {
-        $current = get_post_meta($postId, self::YOAST_OG_TITLE, true);
+        $current = get_post_meta($postId, $metaKey, true);
         if ($current !== '' && $current !== false) {
             return 'skipped_exists';
         }
@@ -94,112 +119,57 @@ final class SocialProcessor
             return 'error_no_api_key';
         }
 
-        $language = Settings::get('language');
-        $system = "You are a social media SEO expert. Write a compelling Open Graph title for social sharing. Write in {$language}. Keep it under 60 characters, engaging, and click-worthy. Output ONLY the title, nothing else.";
-        $prompt = "Write an Open Graph title for this article: {$title}";
-
         $result = $client->generateText($system, $prompt);
-        if ($result === false) {
+        if (!$this->isValidOutput($result)) {
+            $this->log($postId, $fieldName, 'error', 'AI generation failed or returned invalid output');
             return 'error_api';
         }
 
         $result = $this->cleanOutput($result);
-        update_post_meta($postId, self::YOAST_OG_TITLE, $result);
-        $this->log($postId, 'og_title', 'success', 'Generated OG title', $result);
+        if ($result === '') {
+            $this->log($postId, $fieldName, 'error', 'AI returned empty output after cleanup');
+            return 'error_empty';
+        }
+
+        update_post_meta($postId, $metaKey, $result);
+        $this->log($postId, $fieldName, 'success', "Generated {$fieldName}", $result);
 
         return $result;
     }
 
-    private function generateOgDescription(int $postId, string $title, string $content): string
+    private function prompt(string $role, string $instructions): string
     {
-        $current = get_post_meta($postId, self::YOAST_OG_DESC, true);
-        if ($current !== '' && $current !== false) {
-            return 'skipped_exists';
-        }
-
-        $client = ApiClient::create();
-        if ($client === false) {
-            return 'error_no_api_key';
-        }
-
         $language = Settings::get('language');
         $tone = Settings::get('tone');
-        $system = "You are a social media expert. Write an Open Graph description for social sharing. Write in {$language} with a {$tone} tone in first person. Keep it under 200 characters, engaging. Output ONLY the description, nothing else.";
-        $prompt = "Write an OG description.\n\nTitle: {$title}\n\nContent:\n" . mb_substr($content, 0, 2000);
-
-        $result = $client->generateText($system, $prompt);
-        if ($result === false) {
-            return 'error_api';
-        }
-
-        $result = $this->cleanOutput($result);
-        update_post_meta($postId, self::YOAST_OG_DESC, $result);
-        $this->log($postId, 'og_description', 'success', 'Generated OG description', $result);
-
-        return $result;
+        return "You are a {$role}. {$instructions} Write in {$language} with a {$tone} tone. Output ONLY the requested text, nothing else.";
     }
 
-    private function generateTwitterTitle(int $postId, string $title): string
+    private function isValidOutput(string|false $result): bool
     {
-        $current = get_post_meta($postId, self::YOAST_TWITTER_TITLE, true);
-        if ($current !== '' && $current !== false) {
-            return 'skipped_exists';
-        }
-
-        $client = ApiClient::create();
-        if ($client === false) {
-            return 'error_no_api_key';
-        }
-
-        $language = Settings::get('language');
-        $system = "You are a social media expert. Write a compelling Twitter/X card title. Write in {$language}. Keep it under 70 characters. Output ONLY the title, nothing else.";
-        $prompt = "Write a Twitter card title for: {$title}";
-
-        $result = $client->generateText($system, $prompt);
         if ($result === false) {
-            return 'error_api';
+            return false;
         }
 
-        $result = $this->cleanOutput($result);
-        update_post_meta($postId, self::YOAST_TWITTER_TITLE, $result);
-        $this->log($postId, 'twitter_title', 'success', 'Generated Twitter title', $result);
+        $cleaned = strtolower(trim($result));
 
-        return $result;
-    }
-
-    private function generateTwitterDescription(int $postId, string $title, string $content): string
-    {
-        $current = get_post_meta($postId, self::YOAST_TWITTER_DESC, true);
-        if ($current !== '' && $current !== false) {
-            return 'skipped_exists';
+        if ($cleaned === '' || mb_strlen($cleaned) < 5) {
+            return false;
         }
 
-        $client = ApiClient::create();
-        if ($client === false) {
-            return 'error_no_api_key';
+        $failureIndicators = [
+            'i cannot', 'i can\'t', 'i\'m unable', 'i am unable',
+            'i don\'t have', 'i do not have', 'not enough information',
+            'insufficient information', 'unable to generate',
+            'error', 'failed', 'sorry,',
+        ];
+
+        foreach ($failureIndicators as $indicator) {
+            if (str_starts_with($cleaned, $indicator)) {
+                return false;
+            }
         }
 
-        $language = Settings::get('language');
-        $tone = Settings::get('tone');
-        $system = "You are a social media expert. Write a Twitter/X card description. Write in {$language} with a {$tone} tone in first person. Keep it under 200 characters. Output ONLY the description, nothing else.";
-        $prompt = "Write a Twitter card description.\n\nTitle: {$title}\n\nContent:\n" . mb_substr($content, 0, 2000);
-
-        $result = $client->generateText($system, $prompt);
-        if ($result === false) {
-            return 'error_api';
-        }
-
-        $result = $this->cleanOutput($result);
-        update_post_meta($postId, self::YOAST_TWITTER_DESC, $result);
-        $this->log($postId, 'twitter_description', 'success', 'Generated Twitter description', $result);
-
-        return $result;
-    }
-
-    private function getPostContent(\WP_Post $post): string
-    {
-        $content = wp_strip_all_tags(strip_shortcodes($post->post_content));
-        return trim(preg_replace('/\s+/', ' ', $content) ?? $content);
+        return true;
     }
 
     private function cleanOutput(string $text): string

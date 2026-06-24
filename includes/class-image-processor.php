@@ -75,15 +75,21 @@ final class ImageProcessor
         $mediumUrl = $this->getMediumSizeUrl($attachmentId) ?? $imageUrl;
         $result = $client->generateFromImage($system, $mediumUrl, $prompt);
 
-        if ($result === false) {
+        if (!$this->isValidOutput($result)) {
             $result = $this->generateAltFromFilename($client, $filename, $language);
         }
 
-        if ($result === false) {
+        if (!$this->isValidOutput($result)) {
+            $this->log($attachmentId, 'alt_text', 'error', 'AI generation failed or returned invalid output');
             return 'error_api';
         }
 
         $result = $this->cleanOutput($result);
+        if ($result === '') {
+            $this->log($attachmentId, 'alt_text', 'error', 'AI returned empty output after cleanup');
+            return 'error_empty';
+        }
+
         update_post_meta($attachmentId, '_wp_attachment_image_alt', $result);
         $this->log($attachmentId, 'alt_text', 'success', 'Generated ALT text', $result);
 
@@ -119,11 +125,17 @@ final class ImageProcessor
         $prompt = "Write an image title. {$context}";
 
         $result = $client->generateText($system, $prompt);
-        if ($result === false) {
+        if (!$this->isValidOutput($result)) {
+            $this->log($attachmentId, 'image_title', 'error', 'AI generation failed or returned invalid output');
             return 'error_api';
         }
 
         $result = $this->cleanOutput($result);
+        if ($result === '') {
+            $this->log($attachmentId, 'image_title', 'error', 'AI returned empty output after cleanup');
+            return 'error_empty';
+        }
+
         wp_update_post([
             'ID'         => $attachmentId,
             'post_title' => $result,
@@ -197,6 +209,34 @@ final class ImageProcessor
     {
         $src = wp_get_attachment_image_src($attachmentId, 'medium');
         return $src[0] ?? null;
+    }
+
+    private function isValidOutput(string|false $result): bool
+    {
+        if ($result === false) {
+            return false;
+        }
+
+        $cleaned = strtolower(trim($result));
+
+        if ($cleaned === '' || mb_strlen($cleaned) < 3) {
+            return false;
+        }
+
+        $failureIndicators = [
+            'i cannot', 'i can\'t', 'i\'m unable', 'i am unable',
+            'i don\'t have', 'i do not have', 'not enough information',
+            'insufficient information', 'unable to generate',
+            'error', 'failed', 'sorry,',
+        ];
+
+        foreach ($failureIndicators as $indicator) {
+            if (str_starts_with($cleaned, $indicator)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function cleanOutput(string $text): string

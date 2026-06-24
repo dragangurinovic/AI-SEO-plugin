@@ -1,0 +1,251 @@
+.aisp-wrap {
+    max-width: 900px;
+}
+
+.aisp-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin: 20px 0;
+}
+
+.aisp-card h2 {
+    margin-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+/* Toggle switch */
+.aisp-toggle {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
+    vertical-align: middle;
+}
+
+.aisp-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.aisp-toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #ccc;
+    border-radius: 26px;
+    transition: background-color 0.2s;
+}
+
+.aisp-toggle-slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+}
+
+.aisp-toggle input:checked + .aisp-toggle-slider {
+    background-color: #2271b1;
+}
+
+.aisp-toggle input:checked + .aisp-toggle-slider::before {
+    transform: translateX(22px);
+}
+
+/* Bulk processing */
+.aisp-bulk-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 20px 0;
+}
+
+.aisp-bulk-section {
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 16px;
+}
+
+.aisp-bulk-section h3 {
+    margin-top: 0;
+}
+
+.aisp-scan-summary {
+    color: #50575e;
+    font-style: italic;
+}
+
+.aisp-bulk-section .button {
+    margin-right: 8px;
+    margin-top: 8px;
+}
+
+/* Progress bar */
+.aisp-progress-wrapper {
+    margin: 20px 0;
+    padding: 16px;
+    background: #f0f6fc;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+}
+
+.aisp-progress-bar {
+    width: 100%;
+    height: 24px;
+    background: #ddd;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+.aisp-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2271b1, #135e96);
+    border-radius: 12px;
+    transition: width 0.3s ease;
+}
+
+.aisp-progress-text {
+    text-align: center;
+    font-weight: 500;
+}
+
+/* Dry run results */
+.aisp-dry-run-results {
+    margin: 20px 0;
+}
+
+.aisp-dry-run-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.aisp-dry-run-item:last-child {
+    border-bottom: none;
+}
+
+.aisp-missing-tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.aisp-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.aisp-tag-missing {
+    background: #fcf0f1;
+    color: #d63638;
+}
+
+/* Log */
+.aisp-log-filters {
+    margin-bottom: 16px;
+}
+
+.aisp-log-filters .button {
+    margin-right: 4px;
+}
+
+.aisp-log-table {
+    font-size: 13px;
+}
+
+.aisp-log-table td {
+    vertical-align: top;
+}
+
+.aisp-generated-text {
+    max-width: 300px;
+    word-break: break-word;
+    color: #50575e;
+    font-size: 12px;
+}
+
+.aisp-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.aisp-badge-success {
+    background: #edfaef;
+    color: #00a32a;
+}
+
+.aisp-badge-error {
+    background: #fcf0f1;
+    color: #d63638;
+}
+
+.aisp-badge-skip {
+    background: #f0f0f1;
+    color: #50575e;
+}
+
+.aisp-badge-info {
+    background: #f0f6fc;
+    color: #2271b1;
+}
+
+.aisp-pagination {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.aisp-pagination .page-numbers {
+    display: inline-block;
+    padding: 4px 10px;
+    margin: 0 2px;
+    border: 1px solid #c3c4c7;
+    border-radius: 3px;
+    text-decoration: none;
+}
+
+.aisp-pagination .page-numbers.current {
+    background: #2271b1;
+    color: #fff;
+    border-color: #2271b1;
+}
+
+/* API status */
+.aisp-api-status {
+    display: inline-block;
+    margin-left: 8px;
+    font-weight: 500;
+}
+
+.aisp-api-status.success {
+    color: #00a32a;
+}
+
+.aisp-api-status.error {
+    color: #d63638;
+}
+
+/* Responsive */
+@media (max-width: 782px) {
+    .aisp-bulk-actions {
+        grid-template-columns: 1fr;
+    }
+}

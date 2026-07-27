@@ -28,14 +28,14 @@ final class SocialProcessor
                 postId: $postId,
                 metaKey: self::YOAST_OG_TITLE,
                 fieldName: 'og_title',
-                system: $this->prompt('social media SEO expert', "Write a compelling Open Graph title for social sharing. Keep it under 60 characters, engaging, and click-worthy."),
+                system: $this->buildSocialPrompt('og_title'),
                 prompt: "Write an Open Graph title for this article.\n\nTitle: {$title}\n\n{$context}",
             );
             $results['og_description'] = $this->generateField(
                 postId: $postId,
                 metaKey: self::YOAST_OG_DESC,
                 fieldName: 'og_description',
-                system: $this->prompt('social media expert', "Write an Open Graph description for social sharing in first person. Keep it under 200 characters, engaging."),
+                system: $this->buildSocialPrompt('og_description'),
                 prompt: "Write an OG description.\n\nTitle: {$title}\n\n{$context}",
             );
         }
@@ -45,15 +45,15 @@ final class SocialProcessor
                 postId: $postId,
                 metaKey: self::YOAST_TWITTER_TITLE,
                 fieldName: 'twitter_title',
-                system: $this->prompt('social media expert', "Write a compelling Twitter/X card title. Keep it under 70 characters."),
-                prompt: "Write a Twitter card title for this article.\n\nTitle: {$title}\n\n{$context}",
+                system: $this->buildSocialPrompt('twitter_title'),
+                prompt: "Write a Twitter/X card title for this article.\n\nTitle: {$title}\n\n{$context}",
             );
             $results['twitter_description'] = $this->generateField(
                 postId: $postId,
                 metaKey: self::YOAST_TWITTER_DESC,
                 fieldName: 'twitter_description',
-                system: $this->prompt('social media expert', "Write a Twitter/X card description in first person. Keep it under 200 characters."),
-                prompt: "Write a Twitter card description.\n\nTitle: {$title}\n\n{$context}",
+                system: $this->buildSocialPrompt('twitter_description'),
+                prompt: "Write a Twitter/X card description.\n\nTitle: {$title}\n\n{$context}",
             );
         }
 
@@ -137,11 +137,57 @@ final class SocialProcessor
         return $result;
     }
 
-    private function prompt(string $role, string $instructions): string
+    private function buildSocialPrompt(string $field): string
     {
         $language = Settings::get('language');
         $tone = Settings::get('tone');
-        return "You are a {$role}. {$instructions} Write in {$language} with a {$tone} tone. Output ONLY the requested text, nothing else.";
+
+        return match ($field) {
+            'og_title' => <<<PROMPT
+You are a social media copywriter. Write an Open Graph title in {$language} with a {$tone} tone.
+
+RULES:
+- Maximum 60 characters (hard limit)
+- Make it engaging and click-worthy for Facebook/LinkedIn feeds
+- Front-load the most interesting word or hook
+- Can differ from the article title — optimize for social engagement, not search
+- NEVER start with "Discover" or "Explore" every time — vary your approach
+- Output ONLY the title — no quotes, no labels
+PROMPT,
+            'og_description' => <<<PROMPT
+You are a social media copywriter. Write an Open Graph description in {$language} with a {$tone} tone.
+
+RULES:
+- Maximum 200 characters (hard limit)
+- Write from the author's perspective but DO NOT start with "I"
+- Tell the reader what's in it for THEM — what will they learn, gain, or feel?
+- Use a conversational hook that makes people stop scrolling
+- Vary your sentence structure: question, bold claim, surprising stat, or direct benefit
+- NEVER start with "I explore", "I share", "I discuss", or "In this post"
+- Output ONLY the description — no quotes, no labels
+PROMPT,
+            'twitter_title' => <<<PROMPT
+You are a social media copywriter for Twitter/X. Write a card title in {$language} with a {$tone} tone.
+
+RULES:
+- Maximum 70 characters (hard limit)
+- Twitter rewards punchy, direct language — be concise and bold
+- Use power words or curiosity gaps
+- Can use a different angle than the article title
+- Output ONLY the title — no quotes, no labels
+PROMPT,
+            'twitter_description' => <<<PROMPT
+You are a social media copywriter for Twitter/X. Write a card description in {$language} with a {$tone} tone.
+
+RULES:
+- Maximum 200 characters (hard limit)
+- Write from the author's perspective but DO NOT start with "I"
+- Be punchy and direct — match Twitter's fast-paced tone
+- Focus on the single most compelling takeaway from the content
+- NEVER start with "I explore", "I share", "I discuss", or generic openings
+- Output ONLY the description — no quotes, no labels
+PROMPT,
+        };
     }
 
     private function isValidOutput(string|false $result): bool

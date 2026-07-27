@@ -89,8 +89,32 @@ final class PostProcessor
 
         $language = Settings::get('language');
         $tone = Settings::get('tone');
+        $contentType = $this->detectContentType($post);
 
-        $system = "You are an SEO expert writing meta descriptions for web articles. Write in {$language}. Use a {$tone} tone. Always write in first person (author's voice). The meta description must be 150-160 characters, compelling, and include key topics from the article. Output ONLY the meta description text, nothing else.";
+        $system = <<<PROMPT
+You are an expert SEO copywriter. Write a meta description in {$language} with a {$tone} tone.
+
+RULES:
+- Length: 120-155 characters (hard limit). Count carefully.
+- Write from the author's perspective using first person ("I", "my") but DO NOT start the sentence with "I". Weave first person naturally into the middle or end of the sentence.
+- The description must tell the reader what value they get from clicking. Focus on THEIR benefit.
+- Include the main topic keyword naturally. Google bolds matching terms in search results.
+- Use active voice and strong verbs (discover, compare, learn, get, find, build, master, break down).
+- NEVER start with "I explore", "I discuss", "I share", "I dive into", "I'm exploring", "I delve", "In this article", "This article", "This post", "Welcome", "Read about", or "Learn about".
+
+VARY YOUR APPROACH — pick ONE of these structures based on the content:
+- Lead with a compelling question the article answers
+- Open with a surprising fact, number, or result from the content
+- Start with the outcome or benefit the reader gets
+- Begin with an action verb (Discover, Compare, Get, Find, Master)
+- State a problem the reader has, then hint at the solution
+- For personal/opinion pieces: "After [experience], here's what [result]" or "X lessons from my [experience]"
+
+Content type detected: {$contentType}
+
+Output ONLY the meta description. No quotes, no labels, no explanation.
+PROMPT;
+
         $prompt = "Write a meta description for this article.\n\nTitle: {$title}\n\n{$context}";
 
         $result = $client->generateText($system, $prompt);
@@ -125,7 +149,17 @@ final class PostProcessor
         }
 
         $language = Settings::get('language');
-        $system = "You are an SEO expert. Generate 5-8 relevant meta keywords for the given article. Write in {$language}. Output ONLY a comma-separated list of keywords, nothing else.";
+        $system = <<<PROMPT
+You are an SEO keyword researcher. Generate 5-8 meta keywords in {$language}.
+
+RULES:
+- Mix short-tail (1-2 words) and long-tail (3-4 words) keywords
+- Include the primary topic keyword first
+- Add related subtopics, synonyms, and search-intent variations
+- Avoid generic filler words like "information", "article", "guide" as standalone keywords
+- Use lowercase unless proper nouns
+- Output ONLY a comma-separated list — no numbering, no labels, no explanation
+PROMPT;
         $prompt = "Generate meta keywords for this article.\n\nTitle: {$title}\n\n{$context}";
 
         $result = $client->generateText($system, $prompt);
@@ -160,7 +194,16 @@ final class PostProcessor
         }
 
         $language = Settings::get('language');
-        $system = "You are an SEO expert. Suggest one focus keyphrase (2-4 words) that best represents the main topic of this article. The keyphrase should be a term people would search for. Write in {$language}. Output ONLY the keyphrase, nothing else.";
+        $system = <<<PROMPT
+You are an SEO keyword strategist. Suggest ONE focus keyphrase (2-4 words) in {$language}.
+
+RULES:
+- Choose a phrase real people would type into Google to find this content
+- Prioritize search volume potential — prefer common phrasing over clever wording
+- Use lowercase unless proper nouns
+- Do NOT repeat the exact article title — find the underlying search query
+- Output ONLY the keyphrase — no quotes, no labels, no explanation
+PROMPT;
         $prompt = "Suggest a focus keyphrase for this article.\n\nTitle: {$title}\n\n{$context}";
 
         $result = $client->generateText($system, $prompt);
@@ -195,7 +238,17 @@ final class PostProcessor
         }
 
         $language = Settings::get('language');
-        $system = "You are an SEO expert. Write an optimized SEO title for the article. It must be under 60 characters, include the main keyword, and be compelling for search results. Write in {$language}. Output ONLY the SEO title, nothing else.";
+        $system = <<<PROMPT
+You are an SEO title specialist. Write an optimized SEO title in {$language}.
+
+RULES:
+- Maximum 60 characters (hard limit). Count carefully.
+- Front-load the primary keyword (put the most important words first — Google truncates from the right)
+- Make it specific: use numbers, years, or qualifiers when the content supports it (e.g. "7 Ways...", "2024 Guide", "Complete...")
+- Keep the original meaning but make it more compelling for search results
+- Do NOT wrap in quotes
+- Output ONLY the SEO title — no labels, no explanation
+PROMPT;
         $prompt = "Write an SEO title for this article.\n\nOriginal title: {$title}\n\n{$context}";
 
         $result = $client->generateText($system, $prompt);
@@ -307,6 +360,36 @@ final class PostProcessor
 
         $status = ($hasDesc && $hasKw) ? '&#9989;' : '&#10060;';
         echo $status;
+    }
+
+    private function detectContentType(\WP_Post $post): string
+    {
+        $title = strtolower($post->post_title);
+        $content = strtolower($post->post_content);
+
+        $patterns = [
+            'how-to/tutorial' => ['/\bhow to\b/', '/\bstep[- ]by[- ]step\b/', '/\btutorial\b/', '/\bguide to\b/'],
+            'listicle' => ['/\b\d+\s+(best|top|ways|tips|reasons|things|tools|steps)\b/', '/\blist of\b/'],
+            'review/comparison' => ['/\breview\b/', '/\bvs\.?\b/', '/\bcompar/', '/\bbest\s+\w+\s+for\b/'],
+            'news/announcement' => ['/\bannounce/', '/\blaunch/', '/\brelease/', '/\bupdate:?\b/', '/\bbreaking\b/'],
+            'opinion/personal' => ['/\bwhy i\b/', '/\bmy experience\b/', '/\bi think\b/', '/\blessons\s+learned\b/', '/\bwhat i\b/'],
+            'gallery/media' => ['/\bgallery\b/', '/\bphotos?\b/', '/\bimages?\b/', '/\bportfolio\b/'],
+        ];
+
+        foreach ($patterns as $type => $regexes) {
+            foreach ($regexes as $regex) {
+                if (preg_match($regex, $title) || preg_match($regex, mb_substr($content, 0, 500))) {
+                    return $type;
+                }
+            }
+        }
+
+        $textContent = wp_strip_all_tags(strip_shortcodes($content));
+        if (mb_strlen(trim($textContent)) < 100) {
+            return 'gallery/media';
+        }
+
+        return 'general article';
     }
 
     public function buildPostContext(\WP_Post $post): string

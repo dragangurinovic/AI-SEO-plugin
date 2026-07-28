@@ -14,6 +14,18 @@
         });
     };
 
+    // Toggle GitHub token visibility
+    document.querySelector('.aisp-toggle-github-token')?.addEventListener('click', function () {
+        const input = document.getElementById('aisp_github_token');
+        if (input.type === 'password') {
+            input.type = 'text';
+            this.textContent = 'Hide';
+        } else {
+            input.type = 'password';
+            this.textContent = 'Show';
+        }
+    });
+
     let scanResults = { posts: [], images: [] };
     let processing = false;
     let cancelled = false;

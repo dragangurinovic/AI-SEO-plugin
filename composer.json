@@ -1,0 +1,9 @@
+{
+    "name": "dragangurinovic/ai-seo-optimizer",
+    "description": "AI SEO Optimizer WordPress Plugin",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "yahnis-elsts/plugin-update-checker": "^5.7"
+    }
+}

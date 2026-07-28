@@ -32,6 +32,7 @@ final class Plugin
         (new BulkProcessor())->register();
         (new RestApi())->register();
         (new PostMetaBox())->register();
+        (new Updater())->register();
     }
 
     private function activate(): void

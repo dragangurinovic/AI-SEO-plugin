@@ -26,6 +26,7 @@ final class Settings
         'enable_auto_on_upload'    => true,
         'enable_activity_log'      => true,
         'batch_size'               => 5,
+        'github_token'             => '',
     ];
 
     public function register(): void
@@ -69,6 +70,7 @@ final class Settings
         $clean['language'] = sanitize_text_field($input['language'] ?? 'English');
         $clean['tone'] = sanitize_text_field($input['tone'] ?? 'professional');
         $clean['batch_size'] = max(1, min(50, (int) ($input['batch_size'] ?? 5)));
+        $clean['github_token'] = sanitize_text_field($input['github_token'] ?? '');
 
         $booleanFields = [
             'enable_meta_description', 'enable_meta_keywords', 'enable_focus_keyphrase',
@@ -152,6 +154,34 @@ final class Settings
                                 <option value="claude-sonnet-4-6" <?php selected($options['model'], 'claude-sonnet-4-6'); ?>>Claude Sonnet 4.6 (Balanced)</option>
                                 <option value="claude-opus-4-8" <?php selected($options['model'], 'claude-opus-4-8'); ?>>Claude Opus 4.8 (Most Capable)</option>
                             </select>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="aisp-card">
+                <h2>Plugin Updates</h2>
+                <table class="form-table">
+                    <tr>
+                        <th><label for="aisp_github_token">GitHub Access Token</label></th>
+                        <td>
+                            <input type="password" id="aisp_github_token" name="aisp_settings[github_token]"
+                                   value="<?php echo esc_attr($options['github_token'] ?? ''); ?>"
+                                   class="regular-text" autocomplete="off" />
+                            <button type="button" class="button aisp-toggle-github-token">Show</button>
+                            <p class="description">
+                                Required for automatic updates from the private GitHub repository.<br>
+                                Create a <strong>fine-grained personal access token</strong> at
+                                <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens</a>
+                                with <strong>Contents: Read-only</strong> access to the <code>dragangurinovic/ai-seo-plugin</code> repository.
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Current Version</th>
+                        <td>
+                            <code><?php echo esc_html(AISP_VERSION); ?></code>
+                            — <a href="<?php echo esc_url(admin_url('update-core.php')); ?>">Check for updates</a>
                         </td>
                     </tr>
                 </table>

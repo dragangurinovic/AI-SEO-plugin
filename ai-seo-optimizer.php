@@ -22,6 +22,7 @@ define('AISP_DIR', plugin_dir_path(__FILE__));
 define('AISP_URL', plugin_dir_url(__FILE__));
 define('AISP_BASENAME', plugin_basename(__FILE__));
 
+require_once AISP_DIR . 'vendor/autoload.php';
 require_once AISP_DIR . 'includes/class-api-client.php';
 require_once AISP_DIR . 'includes/class-activity-log.php';
 require_once AISP_DIR . 'includes/class-settings.php';
@@ -31,6 +32,7 @@ require_once AISP_DIR . 'includes/class-social-processor.php';
 require_once AISP_DIR . 'includes/class-bulk-processor.php';
 require_once AISP_DIR . 'includes/class-rest-api.php';
 require_once AISP_DIR . 'includes/class-post-metabox.php';
+require_once AISP_DIR . 'includes/class-updater.php';
 require_once AISP_DIR . 'includes/class-plugin.php';
 
 AISP\Plugin::instance();
